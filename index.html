@@ -221,7 +221,7 @@ input[type=number],select{font:inherit;font-size:16px;min-height:44px;width:110p
    <div class="stats" id="r-stats"></div>
    <div class="ch"><h3>你打在哪裡</h3><svg id="lane" height="96" aria-label="拍點與打擊位置"></svg></div>
    <div class="ch"><h3>每一下的偏差（ms）</h3><svg id="dev" height="150" aria-label="每一下的時間偏差"></svg></div>
-   <div class="racts"><button class="btn pri" id="next" type="button">下一回合<span class="kbd">（Enter）</span></button><button class="btn" id="retry" type="button">同一題再打一次</button><button class="btn" id="ans" type="button">聽正確答案</button></div>
+   <div class="racts"><button class="btn" id="mine" type="button">聽自己打的</button><button class="btn" id="ans" type="button">聽正確答案</button></div>
   </div>
  </div>
 </div>
@@ -449,13 +449,19 @@ function flowHtml(sp){
 function setPad(t,s,big){const e=$('pad-t');e.textContent=t;e.className=big?'big':'';$('pad-s').textContent=s||''}
 function btns(){
  const busy=state==='countin'||state==='play'||state==='cal'||state==='ans';
- $('go').disabled=busy;$('go').firstChild.textContent=state==='done'?'再打一次':'開始';$('go2').disabled=busy;$('skip').disabled=busy;$('retry').disabled=busy;$('next').disabled=busy;$('ans').disabled=busy;$('cal').disabled=busy;
+ $('go').disabled=busy;$('go').innerHTML=state==='done'?'再打一次':'開始<span class="kbd">（Enter）</span>';$('go2').disabled=busy;$('skip').disabled=busy;$('ans').disabled=busy;$('mine').disabled=busy;$('cal').disabled=busy;
 }
 
 function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;ctx=new C({latencyHint:'interactive'})}return ctx}
 function tone(t,f,dur,vol,type){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+dur+.03)}
 const click=(t,a)=>tone(t,a?1760:1180,.05,a?.55:.33);
 const wood=t=>{tone(t,640,.09,.5,'triangle');tone(t,1280,.025,.18,'square')};
+let nbuf=null;
+const snap=t=>{if(!nbuf){nbuf=ctx.createBuffer(1,ctx.sampleRate*.12,ctx.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=nbuf;f.type='bandpass';f.frequency.value=2400;f.Q.value=.9;
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.9,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.1);
+ s.connect(f).connect(g).connect(ctx.destination);s.start(t);s.stop(t+.12);tone(t,330,.06,.25,'triangle')};
+let mine=[];
 const at=(t,fn)=>timers.push(setTimeout(fn,Math.max(0,(t-ctx.currentTime)*1000)));
 const atV=(t,fn)=>at(t+Math.max(0,S.cal)/1000,fn);
 const clearT=()=>{timers.forEach(clearTimeout);timers=[]};
@@ -471,7 +477,7 @@ async function run(withAnswer){
  ac();try{await ctx.resume()}catch(e){}
  clearT();
  const sp=spec;
- state=withAnswer?'ans':'countin';taps=[];btns();
+ state=withAnswer?'ans':'countin';if(!withAnswer)taps=[];btns();
  document.activeElement?.blur?.();
  if(!withAnswer)$('res').hidden=true;
  perf0=ctx.currentTime+.35+sp.cnt*sp.barDur;
@@ -482,8 +488,8 @@ async function run(withAnswer){
  const k=sp.groups.length;
  sp.clicks.filter(c=>c.ci).forEach(c=>{const num=(n%k)+1,bar=Math.floor(n/k)+1;n++;atV(perf0+c.t,()=>{flow('cnt');setPad(String(num),`預備 ${bar}/${sp.cnt}`,true)})});
  if(withAnswer){
-  sp.ans.forEach(t=>wood(perf0+t));
-  at(perf0,()=>setPad('正確答案',''));
+  if(withAnswer==='mine'){mine.forEach(t=>snap(perf0+t));at(perf0,()=>setPad('你打的',''))}
+  else{sp.ans.forEach(t=>wood(perf0+t));at(perf0,()=>setPad('正確答案',''))}
   at(perf0+sp.end+.2,()=>{state='done';setPad('播放完畢','');btns()});
   return;
  }
@@ -513,6 +519,7 @@ const PTS=[100,90,70,45,20];
 function finish(){
  clearT();
  const sp=spec;
+ mine=taps.filter(t=>t>-.3&&t<sp.end+.5);
  let g=Infinity;for(let i=1;i<sp.exp.length;i++)g=Math.min(g,sp.exp[i]-sp.exp[i-1]);
  sp.tol=sp.mode==='gap'?.3:Math.min(.25,.5*(isFinite(g)?g:1));
  const lo=sp.exp[0]-sp.tol,hi=sp.exp[sp.exp.length-1]+sp.tol;
@@ -625,10 +632,9 @@ $('clr').addEventListener('click',()=>{if($('clr').dataset.sure){hist=[];save();
 
 $('go').addEventListener('click',()=>{if(state==='done')rno=Math.max(1,rno-1);run(false)});
 $('go2').addEventListener('click',()=>{$('pad').scrollIntoView({block:'center',behavior:'smooth'});run(false)});
-$('retry').addEventListener('click',()=>{rno=Math.max(1,rno-1);run(false)});
-$('next').addEventListener('click',newRound);
 $('skip').addEventListener('click',newRound);
-$('ans').addEventListener('click',()=>run(true));
+$('ans').addEventListener('click',()=>run('ans'));
+$('mine').addEventListener('click',()=>run('mine'));
 $('pad').addEventListener('pointerdown',e=>{e.preventDefault();if(state==='idle'){run(false);return}hit(e)});
 addEventListener('keydown',e=>{
  const live=state==='countin'||state==='play'||state==='cal';
