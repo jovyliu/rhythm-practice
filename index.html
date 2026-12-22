@@ -115,7 +115,7 @@ color:#f3ede9;display:flex;flex-direction:column;align-items:center;justify-cont
 @media(prefers-reduced-motion:reduce){.flash.on{animation:none}#pad{transition:none}}
 .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 button{font:inherit}
-.btn{min-height:46px;padding:0 20px;border-radius:12px;border:2px solid currentColor;background:transparent;color:inherit;font-weight:700;cursor:pointer}
+.btn{white-space:nowrap;min-height:46px;padding:0 20px;border-radius:12px;border:2px solid currentColor;background:transparent;color:inherit;font-weight:700;cursor:pointer}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#1b1206}
 .btn:disabled{opacity:.45;cursor:default}
 .btn:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
@@ -449,7 +449,7 @@ function flowHtml(sp){
 function setPad(t,s,big){const e=$('pad-t');e.textContent=t;e.className=big?'big':'';$('pad-s').textContent=s||''}
 function btns(){
  const busy=state==='countin'||state==='play'||state==='cal'||state==='ans';
- $('go').disabled=busy;$('go').firstChild.textContent=state==='done'?'下一題':'開始';$('go2').disabled=busy;$('skip').disabled=busy;$('retry').disabled=busy;$('next').disabled=busy;$('ans').disabled=busy;$('cal').disabled=busy;
+ $('go').disabled=busy;$('go').firstChild.textContent=state==='done'?'再打一次':'開始';$('go2').disabled=busy;$('skip').disabled=busy;$('retry').disabled=busy;$('next').disabled=busy;$('ans').disabled=busy;$('cal').disabled=busy;
 }
 
 function ac(){if(!ctx){const C=window.AudioContext||window.webkitAudioContext;ctx=new C({latencyHint:'interactive'})}return ctx}
@@ -623,7 +623,7 @@ $('calr').addEventListener('click',()=>{S.cal=0;save();calNote()});
 $('calv').addEventListener('change',()=>{S.cal=Math.max(-200,Math.min(800,Math.round(+$('calv').value||0)));save();calNote()});
 $('clr').addEventListener('click',()=>{if($('clr').dataset.sure){hist=[];save();stats();$('clr').textContent='清除紀錄';delete $('clr').dataset.sure}else{$('clr').dataset.sure=1;$('clr').textContent='再按一次確認清除'}});
 
-$('go').addEventListener('click',()=>state==='done'?newRound():run(false));
+$('go').addEventListener('click',()=>{if(state==='done')rno=Math.max(1,rno-1);run(false)});
 $('go2').addEventListener('click',()=>{$('pad').scrollIntoView({block:'center',behavior:'smooth'});run(false)});
 $('retry').addEventListener('click',()=>{rno=Math.max(1,rno-1);run(false)});
 $('next').addEventListener('click',newRound);
