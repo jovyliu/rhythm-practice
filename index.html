@@ -502,7 +502,7 @@ function hit(e){
  const fl=$('flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');
  $('pad').classList.add('hit');setTimeout(()=>$('pad').classList.remove('hit'),70);
  if(!ctx)return;
- if(state==='countin'||state==='play'){taps.push(nowAudio(e)-S.cal/1000-perf0);if(S.tsnd)snap(ctx.currentTime)}
+ if(state==='countin'||state==='play'){taps.push(nowAudio(e)-S.cal/1000-perf0);if(S.tsnd)wood(ctx.currentTime)}
  else if(state==='cal')calRun.taps.push(nowAudio(e)-calRun.t0);
 }
 
